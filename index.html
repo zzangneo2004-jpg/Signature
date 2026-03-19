@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나만의 디지털 도장 만들기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Nanum Myeongjo', serif;
+        }
+        .canvas-container {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            background-image: 
+                linear-gradient(45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e5e7eb 75%), 
+                linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6 text-center">디지털 도장 생성기</h1>
+        
+        <div class="space-y-6">
+            <!-- 입력 영역 -->
+            <div>
+                <label for="nameInput" class="block text-sm font-medium text-gray-700 mb-2">도장에 새길 이름</label>
+                <input type="text" id="nameInput" placeholder="이름을 입력하세요 (예: 홍길동)" 
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                    maxlength="4">
+            </div>
+
+            <!-- 미리보기 영역 -->
+            <div class="flex flex-col items-center">
+                <span class="text-xs text-gray-400 mb-2">미리보기 (투명 배경)</span>
+                <div class="canvas-container p-4 rounded-lg bg-white overflow-hidden">
+                    <canvas id="stampCanvas" width="200" height="280" class="max-w-full h-auto"></canvas>
+                </div>
+            </div>
+
+            <!-- 버튼 영역 -->
+            <div class="grid grid-cols-2 gap-4">
+                <button id="clearBtn" class="flex items-center justify-center px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-semibold">
+                    초기화
+                </button>
+                <button id="downloadBtn" class="flex items-center justify-center px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-semibold shadow-lg shadow-red-200">
+                    다운로드
+                </button>
+            </div>
+        </div>
+
+        <p class="mt-6 text-center text-xs text-gray-400 italic">
+            * 입력 시 자동으로 도장이 생성됩니다.
+        </p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('stampCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // 초기 화면 그리기
+        window.onload = () => {
+            drawStamp("");
+        };
+
+        // 입력 이벤트 리스너
+        nameInput.addEventListener('input', (e) => {
+            drawStamp(e.target.value);
+        });
+
+        // 초기화 버튼
+        clearBtn.addEventListener('click', () => {
+            nameInput.value = "";
+            drawStamp("");
+        });
+
+        // 다운로드 버튼
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `digital_stamp_${nameInput.value || 'empty'}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+
+        function drawStamp(name) {
+            // 캔버스 클리어 (투명 배경 유지)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const ovalWidth = 80;
+            const ovalHeight = 120;
+            const color = "#C41E3A"; // 인조 색상 (진한 빨강)
+
+            // 1. 타원형 테두리 그리기
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, ovalWidth, ovalHeight, 0, 0, 2 * Math.PI);
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+
+            // 2. 글자 그리기
+            if (name) {
+                ctx.fillStyle = color;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                const chars = name.split('');
+                const charCount = chars.length;
+                
+                // 글자 수에 따른 폰트 크기 및 간격 설정
+                let fontSize = 45;
+                let spacing = 50;
+
+                if (charCount === 1) {
+                    fontSize = 70;
+                } else if (charCount === 2) {
+                    fontSize = 60;
+                    spacing = 70;
+                } else if (charCount === 3) {
+                    fontSize = 50;
+                    spacing = 60;
+                } else if (charCount >= 4) {
+                    fontSize = 40;
+                    spacing = 50;
+                }
+
+                ctx.font = `bold ${fontSize}px 'Nanum Myeongjo'`;
+
+                // 세로 쓰기 로직
+                const totalHeight = (charCount - 1) * spacing;
+                const startY = centerY - (totalHeight / 2);
+
+                chars.forEach((char, index) => {
+                    ctx.fillText(char, centerX, startY + (index * spacing));
+                });
+            } else {
+                // 이름이 없을 때 안내 텍스트 (연하게)
+                ctx.font = "16px sans-serif";
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillText("이름 입력", centerX, centerY);
+            }
+            
+            // 인감 특유의 질감을 위해 약간의 노이즈 효과(선택 사항)를 줄 수 있으나, 
+            // 깔끔한 디지털 인장을 위해 기본은 매끄럽게 유지합니다.
+        }
+    </script>
+</body>
+</html>
